@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Evolución del Dinero: Del Trueque al Dinero Mercancía</title>
+    <style>
+        :root {
+            --primary: #FF9900; /* Naranja Bitcoin */
+            --secondary: #1E3A8A; /* Azul profundo */
+            --background: #F3F4F6;
+            --surface: #FFFFFF;
+            --text: #1F2937;
+            --success: #10B981;
+            --danger: #EF4444;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--background);
+            color: var(--text);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+        }
+
+        .container {
+            max-width: 900px;
+            width: 100%;
+            background: var(--surface);
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            padding: 30px;
+            text-align: center;
+        }
+
+        h1, h2 { color: var(--secondary); }
+        
+        .btn {
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: 0.3s;
+            font-weight: bold;
+            margin: 5px;
+        }
+
+        .btn:hover { background-color: #e68a00; transform: translateY(-2px); }
+        .btn-success { background-color: var(--success); }
+        .btn-danger { background-color: var(--danger); }
+
+        /* Pantallas */
+        #screen-game, #screen-end { display: none; }
+
+        /* Layout del juego */
+        .game-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid #E5E7EB;
+            padding-bottom: 10px;
+            margin-bottom: 20px;
+        }
+
+        .player-area {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .player-card {
+            background: #F9FAFB;
+            border: 2px solid #E5E7EB;
+            border-radius: 8px;
+            padding: 15px;
+            opacity: 0.6;
+            transition: 0.3s;
+        }
+
+        .player-card.active {
+            border-color: var(--primary);
+            opacity: 1;
+            box-shadow: 0 0 10px rgba(255, 153, 0, 0.3);
+            transform: scale(1.02);
+        }
+
+        .inventory-item {
+            display: inline-block;
+            background: white;
+            border: 1px solid #ddd;
+            padding: 5px 10px;
+            border-radius: 20px;
+            margin: 3px;
+            font-size: 14px;
+        }
+
+        /* Panel de Comercio */
+        .trade-panel {
+            background: #EFF6FF;
+            padding: 20px;
+            border-radius: 8px;
+            margin-top: 20px;
+            border: 1px solid #BFDBFE;
+        }
+
+        select {
+            padding: 8px;
+            border-radius: 5px;
+            border: 1px solid #ccc;
+            font-size: 16px;
+            margin: 0 10px;
+        }
+
+        /* Mensajes Educativos */
+        .educational-box {
+            background: #FEF3C7;
+            border-left: 5px solid var(--primary);
+            padding: 15px;
+            margin: 20px 0;
+            text-align: left;
+            font-size: 15px;
+            border-radius: 4px;
+        }
+
+        /* Modal de confirmación de trueque */
+        #trade-modal {
+            display: none;
+            background: rgba(0,0,0,0.5);
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            text-align: center;
+            max-width: 400px;
+        }
+        
+        .value-tag {
+            font-size: 12px;
+            color: var(--success);
+            font-weight: bold;
+            display: none; /* Se muestra en la Ronda 2 */
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <div id="screen-start">
+            <h1>🌾 Evolución del Dinero 💰</h1>
+            <p>Una simulación educativa para 3 jugadores.</p>
+            <p>Descubre por qué la humanidad pasó del trueque al dinero mercancía resolviendo el problema de la "doble coincidencia de necesidades".</p>
+            <div class="educational-box">
+                <strong>Instrucciones:</strong> Jugarán en el mismo dispositivo. En la <strong>Ronda 1</strong>, intentarán sobrevivir haciendo trueque directo. En la <strong>Ronda 2</strong>, algunos objetos adquirirán un valor numérico, facilitando el comercio.
+            </div>
+            <button class="btn" onclick="startGame()">Comenzar Simulación</button>
+        </div>
+
+        <div id="screen-game">
+            <div class="game-header">
+                <h2 id="round-display">Ronda 1: Trueque Puro</h2>
+                <h3 id="turn-display">Turno: Jugador 1</h3>
+            </div>
+
+            <div class="player-area" id="players-container">
+                </div>
+
+            <div class="trade-panel">
+                <h3>🤝 Área de Negociación</h3>
+                <p>Propón un intercambio a otro jugador:</p>
+                <div id="trade-controls">
+                    Ofrezco 
+                    <select id="offer-item"></select>
+                    a 
+                    <select id="target-player"></select>
+                    a cambio de 
+                    <select id="request-item"></select>
+                </div>
+                <br>
+                <button class="btn" onclick="proposeTrade()">Proponer Trato</button>
+                <button class="btn" style="background: #6B7280;" onclick="nextTurn()">Pasar Turno</button>
+            </div>
+
+            <div class="educational-box" id="trivia-box">
+                💡 <strong>Curiosidad Histórica:</strong> El trueque requiere una "doble coincidencia de necesidades": yo debo tener lo que tú quieres, y tú debes tener lo que yo quiero.
+            </div>
+        </div>
+
+        <div id="screen-end">
+            <h1>🎓 ¡Simulación Completada!</h1>
+            <h2>Reflexión Final</h2>
+            <div class="educational-box">
+                <p><strong>¿Por qué las sociedades pasaron del trueque al dinero?</strong></p>
+                <p>Como experimentaron en la Ronda 1, el trueque directo es lento e ineficiente. Si necesitas pescado pero el pescador no quiere tu maíz, el comercio se detiene.</p>
+                <p>En la Ronda 2, el dinero mercancía (bienes con un valor aceptado por todos) resolvió este problema actuando como un <strong>medio de intercambio universal</strong>.</p>
+            </div>
+            <button class="btn" onclick="location.reload()">Jugar de Nuevo</button>
+        </div>
+    </div>
+
+    <div id="trade-modal">
+        <div class="modal-content">
+            <h2 id="modal-title">Propuesta de Trato</h2>
+            <p id="modal-desc"></p>
+            <button class="btn btn-success" onclick="acceptTrade()">Aceptar Trato</button>
+            <button class="btn btn-danger" onclick="rejectTrade()">Rechazar</button>
+        </div>
+    </div>
+
+    <script>
+        // --- BASE DE DATOS Y ESTADO ---
+        const itemsInfo = {
+            'maiz': { icon: '🌽', name: 'Maíz', value: 1000 },
+            'trigo': { icon: '🌾', name: 'Trigo', value: 1000 },
+            'pescado': { icon: '🐟', name: 'Pescado', value: 1500 },
+            'sal': { icon: '🧂', name: 'Sal', value: 500 },
+            'cacao': { icon: '🍫', name: 'Cacao', value: 300 },
+            'ganado': { icon: '🐄', name: 'Ganado', value: 5000 }
+        };
+
+        const trivias = [
+            "💡 En Mesoamérica, los granos de cacao se usaban como dinero. Eran divisibles, transportables y escasos.",
+            "💡 En varias partes de África e Imperio Romano, la sal era tan valiosa que se usaba para pagar a los soldados (de ahí viene la palabra 'salario').",
+            "💡 El ganado fue uno de los primeros tipos de dinero mercancía, ¡pero tenía el problema de que no era fácilmente divisible!",
+            "💡 El dinero mercancía debe tener ciertas características: durabilidad, divisibilidad, portabilidad y escasez relativa.",
+            "💡 En algunas zonas costeras de Asia y África, las conchas de cauri se utilizaron como moneda durante siglos."
+        ];
+
+        let state = {
+            round: 1, // 1: Trueque, 2: Dinero Mercancía
+            turn: 0,  // Índice del jugador actual
+            players: [
+                { id: 0, name: 'Jugador 1', inventory: ['maiz', 'maiz', 'sal', 'cacao'], need: 'pescado' },
+                { id: 1, name: 'Jugador 2', inventory: ['pescado', 'pescado', 'trigo'], need: 'ganado' },
+                { id: 2, name: 'Jugador 3', inventory: ['ganado', 'sal', 'cacao', 'cacao'], need: 'maiz' }
+            ],
+            currentTrade: null // Guarda los datos del trueque pendiente
+        };
+
+        // --- LÓGICA DE INTERFAZ ---
+
+        function startGame() {
+            document.getElementById('screen-start').style.display = 'none';
+            document.getElementById('screen-game').style.display = 'block';
+            updateUI();
+        }
+
+        function updateUI() {
+            // Actualizar encabezado
+            document.getElementById('round-display').innerText = state.round === 1 ? "Ronda 1: Trueque Puro" : "Ronda 2: Dinero Mercancía";
+            document.getElementById('turn-display').innerText = `Turno: ${state.players[state.turn].name}`;
+            
+            // Si pasamos a la ronda 2, mostrar valores
+            if(state.round === 2) {
+                document.documentElement.style.setProperty('--primary', '#10B981'); // Cambiar a verde para la ronda de "dinero"
+            }
+
+            // Renderizar jugadores
+            const container = document.getElementById('players-container');
+            container.innerHTML = '';
+            
+            state.players.forEach((p, index) => {
+                let itemsHTML = p.inventory.map(item => {
+                    let valDisplay = state.round === 2 ? `<span class="value-tag" style="display:block">Valor: ${itemsInfo[item].value}</span>` : '';
+                    return `<div class="inventory-item">${itemsInfo[item].icon} ${itemsInfo[item].name} ${valDisplay}</div>`;
+                }).join('');
+
+                let card = document.createElement('div');
+                card.className = `player-card ${index === state.turn ? 'active' : ''}`;
+                card.innerHTML = `
+                    <h3>${p.name}</h3>
+                    <p style="color:var(--danger); font-weight:bold; font-size:14px;">🎯 Necesita: ${itemsInfo[p.need].icon} ${itemsInfo[p.need].name}</p>
+                    <hr style="border:0; border-top:1px solid #ddd;">
+                    <p style="font-size:12px; color:#666;">Inventario:</p>
+                    ${itemsHTML}
+                `;
+                container.appendChild(card);
+            });
+
+            populateTradeDropdowns();
+            showRandomTrivia();
+        }
+
+        function populateTradeDropdowns() {
+            const currentPlayer = state.players[state.turn];
+            
+            // Llenar inventario de lo que ofrezco (evitar duplicados en el select)
+            const offerSelect = document.getElementById('offer-item');
+            offerSelect.innerHTML = '';
+            [...new Set(currentPlayer.inventory)].forEach(item => {
+                offerSelect.innerHTML += `<option value="${item}">${itemsInfo[item].icon} ${itemsInfo[item].name}</option>`;
+            });
+
+            // Llenar jugadores a los que puedo pedir
+            const targetSelect = document.getElementById('target-player');
+            targetSelect.innerHTML = '';
+            state.players.forEach((p, index) => {
+                if(index !== state.turn) {
+                    targetSelect.innerHTML += `<option value="${index}">${p.name}</option>`;
+                }
+            });
+
+            // Llenar qué puedo pedir (todas las opciones posibles del juego)
+            const requestSelect = document.getElementById('request-item');
+            requestSelect.innerHTML = '';
+            Object.keys(itemsInfo).forEach(item => {
+                requestSelect.innerHTML += `<option value="${item}">${itemsInfo[item].icon} ${itemsInfo[item].name}</option>`;
+            });
+        }
+
+        function showRandomTrivia() {
+            const trivia = trivias[Math.floor(Math.random() * trivias.length)];
+            document.getElementById('trivia-box').innerHTML = trivia;
+        }
+
+        // --- LÓGICA DE JUEGO Y TRUEQUE ---
+
+        function proposeTrade() {
+            const offerItem = document.getElementById('offer-item').value;
+            const targetId = parseInt(document.getElementById('target-player').value);
+            const requestItem = document.getElementById('request-item').value;
+
+            const targetPlayer = state.players[targetId];
+
+            // Validar que el jugador objetivo tenga el ítem solicitado
+            if(!targetPlayer.inventory.includes(requestItem)) {
+                alert(`¡${targetPlayer.name} no tiene ${itemsInfo[requestItem].name} en su inventario! Intenta otra negociación.`);
+                return;
+            }
+
+            // Guardar el trato en el estado
+            state.currentTrade = {
+                from: state.turn,
+                to: targetId,
+                offer: offerItem,
+                request: requestItem
+            };
+
+            // Mostrar Modal a la otra persona
+            document.getElementById('modal-title').innerText = `${targetPlayer.name}, ¡Tienes una oferta!`;
+            
+            let extraText = state.round === 2 ? 
+                `<br><br><small>Valor de oferta: ${itemsInfo[offerItem].value} | Valor pedido: ${itemsInfo[requestItem].value}</small>` : '';
+            
+            document.getElementById('modal-desc').innerHTML = `
+                ${state.players[state.turn].name} te ofrece:<br>
+                <strong>${itemsInfo[offerItem].icon} ${itemsInfo[offerItem].name}</strong><br>
+                A cambio de tu:<br>
+                <strong>${itemsInfo[requestItem].icon} ${itemsInfo[requestItem].name}</strong>
+                ${extraText}
+            `;
+            
+            document.getElementById('trade-modal').style.display = 'flex';
+        }
+
+        function acceptTrade() {
+            const t = state.currentTrade;
+            const player1 = state.players[t.from];
+            const player2 = state.players[t.to];
+
+            // Quitar items
+            player1.inventory.splice(player1.inventory.indexOf(t.offer), 1);
+            player2.inventory.splice(player2.inventory.indexOf(t.request), 1);
+
+            // Agregar items
+            player1.inventory.push(t.request);
+            player2.inventory.push(t.offer);
+
+            document.getElementById('trade-modal').style.display = 'none';
+            alert(`¡Intercambio exitoso!`);
+            nextTurn();
+        }
+
+        function rejectTrade() {
+            document.getElementById('trade-modal').style.display = 'none';
+            alert(`El trato fue rechazado por la falta de doble coincidencia de necesidades (o porque no pareció justo).`);
+        }
+
+        function nextTurn() {
+            state.turn++;
+            
+            // Si todos jugaron, avanzar a la siguiente ronda de turnos
+            if(state.turn >= state.players.length) {
+                state.turn = 0;
+                // Lógica simple para avanzar a la Ronda 2 después de 3 "turnos completos" de trueque
+                // En un caso real, el profesor puede tener un botón. Aquí lo automatizamos para demostración.
+                let advanceRound = confirm("¿Quieren pasar a la Ronda 2: Dinero Mercancía? (Si cancelas, seguirán en la ronda actual)");
+                if(advanceRound && state.round === 1) {
+                    state.round = 2;
+                    alert("¡Comienza la Ronda 2!\nAhora los bienes tienen un valor asignado. El ganado y el trigo pueden usarse como medio de pago universal para medir el valor de las cosas.");
+                } else if (advanceRound && state.round === 2) {
+                    endGame();
+                    return;
+                }
+            }
+            updateUI();
+        }
+
+        function endGame() {
+            document.getElementById('screen-game').style.display = 'none';
+            document.getElementById('screen-end').style.display = 'block';
+        }
+
+    </script>
+</body>
+</html>
